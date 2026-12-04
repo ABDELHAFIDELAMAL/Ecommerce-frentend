@@ -23,8 +23,32 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/register`, data);
   }
 
+  isLogIn(): boolean {
+    return this.getToken() !== null;
+  }
+
   logout(): void {
     localStorage.removeItem('token');
+  }
+
+  getUserId(): number | null {
+    const token = this.getToken();
+
+    if (!token) return null;
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+
+      console.log('JWT Payload:', payload);
+
+      return payload.userId != null
+        ? Number(payload.userId)
+        : null;
+
+    } catch (error) {
+      console.error('Error decoding token:', error);
+      return null;
+    }
   }
 
   getToken(): string | null {

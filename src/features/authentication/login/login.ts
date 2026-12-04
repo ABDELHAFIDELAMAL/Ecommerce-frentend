@@ -23,7 +23,7 @@ export class Login {
     }).subscribe({
       next: response => {
         if (response.success) {
-          alert(response.message);
+          alert(response.message + "id = " +this.authService.getUserId());
           this.router.navigate(['/']);
         }
       },

@@ -8,7 +8,8 @@ import {CreatePromotion} from '../features/promotion/create-promotion/create-pro
 import {ReviewList} from '../features/review/review-list/review-list';
 import {ProductDetails} from '../features/products/product-details/product-details';
 import {Home} from '../components/home/home';
-import {Login} from '../features/login/login/login';
+import {Login} from '../features/authentication/login/login';
+import {Register} from '../features/authentication/register/register';
 
 export const routes: Routes = [
   { path : '' , component : Store },
@@ -27,4 +28,5 @@ export const routes: Routes = [
   { path: 'products/details/:id', component: ProductDetails },
 
   { path: 'login' , component : Login },
+  { path: 'register' , component : Register },
 ];
