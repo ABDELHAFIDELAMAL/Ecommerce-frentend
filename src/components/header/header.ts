@@ -1,10 +1,11 @@
 import {Component, inject, signal} from '@angular/core';
-import {RouterLink, RouterLinkActive} from '@angular/router';
+import {Router, RouterLink, RouterLinkActive} from '@angular/router';
 import {Category} from '../../entities/Category';
 import {CategoryService} from '../../services/category-service/category-service';
 import {ProductService} from '../../services/product-service/product-service';
 import {CartService} from '../../services/cart-service/cart-service';
 import {Subject} from 'rxjs';
+import {AuthService} from '../../services/auth-service/auth-service';
 
 @Component({
   imports: [
@@ -20,6 +21,8 @@ export class Header {
   categoryService = inject(CategoryService);
   cartService = inject(CartService);
   productService = inject(ProductService);
+  authService = inject(AuthService);
+  private router = inject(Router);
   isMenuOpen = false;
   NumberOfItemsInCart = signal<number>(0);
 
@@ -62,4 +65,10 @@ export class Header {
     })
   }
 
+  logOut(): void {
+    if(confirm("Are you sure you want to logout?")){
+      this.authService.logout();
+      this.router.navigate(['/login']);
+    }
+  }
 }

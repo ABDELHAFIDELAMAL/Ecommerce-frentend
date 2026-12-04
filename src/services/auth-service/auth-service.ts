@@ -55,6 +55,10 @@ export class AuthService {
     return localStorage.getItem('token');
   }
 
+  getUserRole(): string | null {
+    return localStorage.getItem('role');
+  }
+
   isAuthenticated(): boolean {
     return !!this.getToken();
   }
