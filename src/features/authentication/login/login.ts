@@ -23,8 +23,9 @@ export class Login {
     }).subscribe({
       next: response => {
         if (response.success) {
-          alert(response.message + "id = " +this.authService.getUserId());
-          this.router.navigate(['/']);
+          localStorage.setItem('token', response.data.token);
+          localStorage.setItem('role', response.data.role);
+          this.router.navigate(['/store']);
         }
       },
       error: error => {

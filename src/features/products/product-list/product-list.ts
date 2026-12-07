@@ -9,10 +9,13 @@ import {Router, RouterLink} from '@angular/router';
 import {Observable} from 'rxjs';
 import {CartItemService} from '../../../services/cartItem-service/cart-item-service';
 import {CartService} from '../../../services/cart-service/cart-service';
+import {AuthService} from '../../../services/auth-service/auth-service';
+import {NgIf} from '@angular/common';
 
 @Component({
   imports: [
-    RouterLink
+    RouterLink,
+    NgIf
   ],
   selector: 'app-product-list',
   styleUrl: './product-list.css',
@@ -25,6 +28,7 @@ export class ProductList {
   cartItemService = inject(CartItemService);
   cartService = inject(CartService);
   route = inject(Router);
+  authService = inject(AuthService);
 
   products = signal<Product[]>([]);
   categories = signal<Category[]>([]);
@@ -192,21 +196,45 @@ export class ProductList {
     });
   }
 
-  addProductToCart(productId: number, quantity: number) {
-    if (this.cartId === null) {
-      console.error('Cart not found');
+  addProductToCart(productId: number, quantity: number): void {
+
+    const userId = this.authService.getUserId();
+
+    if (!userId) {
+      console.error('User not authenticated');
       return;
     }
-    this.cartItemService.addProductToCart(this.cartId, productId, quantity).subscribe({
+
+    this.cartService.getOrCreateCart(userId).subscribe({
       next: (response) => {
-        alert(response.message);
-        this.cartService.notifyCartUpdated();
-        this.route.navigateByUrl('/my/cart').then(r => {});
+
+        if (!response.success || !response.data) return;
+
+        const cartId = response.data.id;
+
+        this.cartItemService.addProductToCart(
+          cartId,
+          productId,
+          quantity
+        ).subscribe({
+          next: (result) => {
+            if (result.success) {
+              alert(response.message);
+              this.cartService.notifyCartUpdated();
+              this.route.navigateByUrl('/my/cart').then(r => {});
+            }
+          },
+          error: (error) => console.error(error)
+        });
       },
-      error: (error) => {
-        console.error(error);
-      }
+      error: (error) => console.error('Error retrieving cart:', error)
     });
+  }
+
+
+
+  isAdmin(): boolean {
+    return this.authService.isAdmin();
   }
 
 }
