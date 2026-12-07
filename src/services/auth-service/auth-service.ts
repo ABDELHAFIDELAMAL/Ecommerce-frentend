@@ -83,4 +83,12 @@ export class AuthService {
       return null;
     }
   }
+
+  signUpWithGoogle(): void {
+    window.location.href = 'http://localhost:8090/oauth2/authorization/google';
+  }
+
+  signUpWithFacebook(): void {
+    window.location.href = 'http://localhost:8090/oauth2/authorization/facebook';
+  }
 }

@@ -1,9 +1,11 @@
+
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CartService } from '../../services/cart-service/cart-service';
 import { Router, RouterLink } from '@angular/router';
 import { Cart } from '../../entities/Cart';
 import { DecimalPipe } from '@angular/common';
 import { CartItemService } from '../../services/cartItem-service/cart-item-service';
+import {AuthService} from '../../services/auth-service/auth-service';
 
 @Component({
   imports: [DecimalPipe, RouterLink],
@@ -12,24 +14,38 @@ import { CartItemService } from '../../services/cartItem-service/cart-item-servi
   templateUrl: './cart-component.html',
 })
 export class CartComponent implements OnInit {
+
   private cartService = inject(CartService);
   private cartItemService = inject(CartItemService);
-  private route = inject(Router);
-
+  private router = inject(Router);
   cart = signal<Cart | null>(null);
-  carts = signal<Cart[]>([]);
+  private authService = inject(AuthService);
 
   ngOnInit(): void {
-    this.getCartByUserById(1);
+    console.log('Token:', this.authService.getToken());
+
+    const userId = this.authService.getUserId();
+
+    console.log('User ID:', userId);
+
+    if (userId === null || !Number.isFinite(userId)) {
+      console.error('User not authenticated or userId missing in JWT');
+      return;
+    }
+
+    this.getOrCreateCart(userId);
   }
 
-  getCartByUserById(id: number): void {
-    this.cartService.getCartByUserById(id).subscribe({
+
+  getOrCreateCart(userId: number): void {
+    this.cartService.getOrCreateCart(userId).subscribe({
       next: (response) => {
-        this.cart.set(response.data);
+        if (response.success) {
+          this.cart.set(response.data);
+        }
       },
       error: (error) => {
-        console.error(error);
+        console.error('Error retrieving cart:', error);
       }
     });
   }
@@ -37,6 +53,7 @@ export class CartComponent implements OnInit {
   private updateCartLocally(cartItems: Cart['cartItems']): void {
     this.cart.update(cart => {
       if (!cart) return cart;
+
       const totalPrice = cartItems.reduce(
         (total, item) => total + item.unitPrice * item.quantity,
         0
@@ -52,16 +69,19 @@ export class CartComponent implements OnInit {
 
   deleteItemFromCart(id: number): void {
     if (!confirm('Are you sure you want to delete this item?')) return;
+
     this.cartItemService.deleteCartItem(id).subscribe({
       next: (response) => {
         if (response.success) {
-          this.cartService.notifyCartUpdated();
           const currentCart = this.cart();
           if (!currentCart) return;
+
           const updatedItems = currentCart.cartItems.filter(
             item => item.id !== id
           );
+
           this.updateCartLocally(updatedItems);
+          this.cartService.notifyCartUpdated();
         }
       },
       error: (error) => {
@@ -72,17 +92,21 @@ export class CartComponent implements OnInit {
 
   updateQuantity(cartItemId: number, quantity: number): void {
     if (quantity < 1) return;
+
     this.cartItemService.updateQuantity(cartItemId, quantity).subscribe({
       next: (response) => {
         if (response.success) {
           const currentCart = this.cart();
           if (!currentCart) return;
+
           const updatedItems = currentCart.cartItems.map(item =>
             item.id === cartItemId
               ? { ...item, quantity }
               : item
           );
+
           this.updateCartLocally(updatedItems);
+          this.cartService.notifyCartUpdated();
         }
       },
       error: (error) => {
@@ -93,18 +117,25 @@ export class CartComponent implements OnInit {
 
   clearCart(): void {
     if (!confirm('Are you sure you want to clear your cart?')) return;
-    this.cartService.clearCart(1).subscribe({
+
+    const currentCart = this.cart();
+
+    if (!currentCart) return;
+
+    this.cartService.clearCart(currentCart.id).subscribe({
       next: (response) => {
         if (response.success) {
-          this.cartService.notifyCartUpdated();
           this.cart.update(cart => {
             if (!cart) return cart;
+
             return {
               ...cart,
               cartItems: [],
               totalPrice: 0
             };
           });
+
+          this.cartService.notifyCartUpdated();
         }
       },
       error: (error) => {
