@@ -13,6 +13,7 @@ import { Register } from '../features/authentication/register/register';
 import { authGuard } from '../guards/auth.guard';
 import { adminGuard } from '../guards/admin.guard';
 import { Profile } from '../components/profile/profile';
+import {OrderListComponent} from '../features/order/order-list/order-list';
 
 export const routes: Routes = [
   { path: '', component: Store },
@@ -32,6 +33,6 @@ export const routes: Routes = [
   { path: 'upload/image/:id', canActivate: [adminGuard], component: UploadImageForm },
   { path: 'create/promotion', canActivate: [adminGuard], component: CreatePromotion },
   { path: 'products/update/:id', canActivate: [adminGuard], component: CreateProduct },
-
+  { path: 'orders' , component : OrderListComponent } ,
   { path: '**', redirectTo: '' }
 ];
