@@ -1,15 +1,20 @@
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
+
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnInit,
+  inject,
+  signal
+} from '@angular/core';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
+
 import { CartService } from '../../services/cart-service/cart-service';
 import { AuthService } from '../../services/auth-service/auth-service';
-
-interface NavLink {
-  label: string;
-  path: string;
-  query?: Record<string, string>;
-}
 
 @Component({
   imports: [RouterLink, RouterLinkActive],
@@ -18,6 +23,7 @@ interface NavLink {
   templateUrl: './header.html',
 })
 export class Header implements OnInit {
+
   cartService = inject(CartService);
   authService = inject(AuthService);
 
@@ -30,15 +36,8 @@ export class Header implements OnInit {
   searchOpen = signal(false);
 
   NumberOfItemsInCart = signal<number>(0);
-  private currentCartId: number | null = null;
 
-  readonly navLinks: NavLink[] = [
-    { label: 'Home', path: '/home' },
-    { label: 'Shop', path: '/store' },
-    { label: 'Categories', path: '/store', query: { view: 'categories' } },
-    { label: 'Promotions', path: '/store', query: { promo: 'true' } },
-    { label: 'About Us', path: '/about' },
-  ];
+  private currentCartId: number | null = null;
 
   readonly accountLinks = [
     { label: 'My Profile', path: '/my/profile', icon: 'person_outline' },
@@ -55,15 +54,20 @@ export class Header implements OnInit {
   } as const;
 
   ngOnInit(): void {
+
     this.loadUserCart();
 
-    this.cartService.cartUpdated$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.currentCartId !== null) {
-        this.getNumberOfItemsInCartById(this.currentCartId);
-      } else {
-        this.loadUserCart();
-      }
-    });
+    this.cartService.cartUpdated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+
+        if (this.currentCartId !== null) {
+          this.getNumberOfItemsInCartById(this.currentCartId);
+        } else {
+          this.loadUserCart();
+        }
+
+      });
 
     this.router.events
       .pipe(
@@ -71,8 +75,10 @@ export class Header implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => {
+
         this.closeAll();
         this.syncCartWithAuth();
+
       });
   }
 
@@ -80,59 +86,94 @@ export class Header implements OnInit {
     return this.authService.isAuthenticated();
   }
 
+  isAdmin(): boolean {
+    return this.authService.isAdmin();
+  }
+
   logOut(): void {
+
     if (confirm('Are you sure you want to logout?')) {
+
       this.authService.logout();
+
       this.currentCartId = null;
       this.NumberOfItemsInCart.set(0);
+
       this.closeAll();
+
       this.router.navigate(['/login']);
     }
   }
 
-
   private syncCartWithAuth(): void {
+
     if (this.isAuthenticated()) {
+
       if (this.currentCartId === null) {
         this.loadUserCart();
       }
-    } else if (this.currentCartId !== null || this.NumberOfItemsInCart() !== 0) {
+
+    } else if (
+      this.currentCartId !== null ||
+      this.NumberOfItemsInCart() !== 0
+    ) {
+
       this.currentCartId = null;
       this.NumberOfItemsInCart.set(0);
+
     }
   }
 
   loadUserCart(): void {
+
     const userId = this.authService.getUserId();
 
     if (!userId) {
+
       this.currentCartId = null;
       this.NumberOfItemsInCart.set(0);
+
       return;
     }
 
     this.cartService.getOrCreateCart(userId).subscribe({
+
       next: (response) => {
+
         if (response.success && response.data) {
+
           this.currentCartId = response.data.id;
+
           this.getNumberOfItemsInCartById(this.currentCartId);
         }
+
       },
+
       error: (err) => console.error('Error loading user cart:', err),
+
     });
   }
 
   getNumberOfItemsInCartById(cartId: number): void {
+
     this.cartService.getNumberOfCartItemsByCartId(cartId).subscribe({
-      next: (response) => this.NumberOfItemsInCart.set(response.data),
-      error: (err) => console.error('Error retrieving cart items count:', err),
+
+      next: (response) => {
+        this.NumberOfItemsInCart.set(response.data);
+      },
+
+      error: (err) => {
+        console.error('Error retrieving cart items count:', err);
+      },
+
     });
   }
 
-
   toggleMenu(): void {
+
     this.isMenuOpen.update((v) => !v);
     this.userMenuOpen.set(false);
+
   }
 
   closeMenu(): void {
@@ -144,15 +185,23 @@ export class Header implements OnInit {
   }
 
   private closeAll(): void {
+
     this.isMenuOpen.set(false);
     this.userMenuOpen.set(false);
     this.searchOpen.set(false);
+
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (this.userMenuOpen() && !this.host.nativeElement.contains(event.target as Node)) {
+
+    if (
+      this.userMenuOpen() &&
+      !this.host.nativeElement.contains(event.target as Node)
+    ) {
+
       this.userMenuOpen.set(false);
+
     }
   }
 
@@ -160,4 +209,5 @@ export class Header implements OnInit {
   onEscape(): void {
     this.closeAll();
   }
+
 }
