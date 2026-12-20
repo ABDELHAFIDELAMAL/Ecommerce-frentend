@@ -14,6 +14,7 @@ import { authGuard } from '../guards/auth.guard';
 import { adminGuard } from '../guards/admin.guard';
 import { Profile } from '../components/profile/profile';
 import {OrderListComponent} from '../features/order/order-list/order-list';
+import {PromotionList} from '../features/promotion/promotion-list/promotion-list';
 
 export const routes: Routes = [
   { path: '', component: Store },
@@ -34,5 +35,6 @@ export const routes: Routes = [
   { path: 'create/promotion', canActivate: [adminGuard], component: CreatePromotion },
   { path: 'products/update/:id', canActivate: [adminGuard], component: CreateProduct },
   { path: 'orders' , component : OrderListComponent } ,
+  { path: 'promotions' , component : PromotionList} ,
   { path: '**', redirectTo: '' }
 ];

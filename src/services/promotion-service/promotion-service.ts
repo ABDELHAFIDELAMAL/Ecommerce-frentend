@@ -8,7 +8,7 @@ import {DiscountType} from '../../enums/DiscountType.enum';
 
 @Service()
 export class PromotionService {
-  private apiUrl = `${environment.apiUrl}/products`;
+  private apiUrl = `${environment.apiUrl}/promotions`;
   private http = inject(HttpClient);
 
   getAllPromotions() : Observable<ApiResponse<Promotion[]>>{
@@ -35,9 +35,8 @@ export class PromotionService {
     return this.http.get<ApiResponse<void>>(`${this.apiUrl}/delete/${promotionId}`);
   }
 
-  getPromotionsByDiscountType(discountType : DiscountType) : Observable<ApiResponse<Promotion[]>>{
-    const params = new HttpParams();
-    params.append('discountType', discountType);
-    return this.http.get<ApiResponse<Promotion[]>>(`${this.apiUrl}/discountType` , { params});
+  getPromotionsByDiscountType(discountType:DiscountType):Observable<ApiResponse<Promotion[]>>{
+    const params=new HttpParams().set('discountType',discountType);
+    return this.http.get<ApiResponse<Promotion[]>>(`${this.apiUrl}/discountType`,{params});
   }
 }
